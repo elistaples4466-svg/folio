@@ -26,6 +26,10 @@ const BOOKS = [
 const GENRES = ["All","Fiction","Sci-Fi","Fantasy","Literary","Historical","Non-Fiction"]
 const S = { read:"Read", reading:"Reading", want:"Want to read" }
 const cover = isbn => `https://covers.openlibrary.org/b/isbn/${isbn}-M.jpg`
+// Recommendations need an API key, which can't live in a static site. Point
+// VITE_RECS_URL at a small backend that takes {prompt} and returns {text};
+// without it the AI picks button stays hidden.
+const RECS_URL = import.meta.env.VITE_RECS_URL || ""
 
 const C = {
   bg:"#0f0d0a", surf:"#181410", card:"#211c14", border:"#3a3020",
@@ -280,9 +284,9 @@ export default function App() {
     const read = BOOKS.filter(b=>library[b.id]?.status==="read").map(b=>b.title)
     const prompt = read.length ? `I've read: ${read.join(", ")}. Recommend 3 books I'd love next. Be brief and specific.` : "Recommend 3 must-read books across different genres. Be brief."
     try {
-      const res = await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,messages:[{role:"user",content:prompt}]})})
+      const res = await fetch(RECS_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt})})
       const d = await res.json()
-      setAiRec(d.content?.[0]?.text||"")
+      setAiRec(d.text||"")
     } catch { setAiRec("Couldn't load recommendations right now.") }
     setAiLoad(false)
   }
@@ -304,9 +308,9 @@ export default function App() {
               </button>
             ))}
           </div>
-          <button onClick={getAI} disabled={aiLoad} style={{background:"transparent",border:`1px solid ${C.border}`,color:aiLoad?C.muted:C.accent,borderRadius:20,padding:"4px 12px",fontSize:11,cursor:"pointer",fontFamily:"inherit"}}>
+          {RECS_URL?<button onClick={getAI} disabled={aiLoad} style={{background:"transparent",border:`1px solid ${C.border}`,color:aiLoad?C.muted:C.accent,borderRadius:20,padding:"4px 12px",fontSize:11,cursor:"pointer",fontFamily:"inherit"}}>
             {aiLoad?"thinking…":"✦ AI picks"}
-          </button>
+          </button>:<span style={{width:70}}/>}
         </div>
 
         {/* AI banner */}
